@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Valentine</title>
+<style>
+body {
+  margin: 0;
+  height: 100vh;
+  background: linear-gradient(160deg, #f7c6d0, #fce4ec);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Georgia", serif;
+  color: #4a2c2a;
+  perspective: 1200px;
+}
+
+.card {
+  background: rgba(255,255,255,0.88);
+  padding: 34px;
+  border-radius: 20px;
+  width: 360px;
+  text-align: center;
+  box-shadow: 0 25px 45px rgba(0,0,0,0.18);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  transform-style: preserve-3d;
+}
+
+.card.glow {
+  box-shadow: 0 30px 55px rgba(216,108,122,0.35);
+}
+
+img {
+  width: 100%;
+  border-radius: 15px;
+  margin-bottom: 24px;
+  transform: translateZ(30px);
+}
+
+h1 {
+  font-weight: normal;
+  font-size: 1.6rem;
+  min-height: 58px;
+  transform: translateZ(20px);
+}
+
+.text {
+  font-size: 0.95rem;
+  opacity: 0;
+  margin-top: 18px;
+  transition: opacity 0.8s ease;
+  transform: translateZ(15px);
+  white-space: pre-line;
+}
+
+.text.show {
+  opacity: 1;
+}
+
+.buttons {
+  margin-top: 26px;
+  transform: translateZ(20px);
+}
+
+button {
+  border: none;
+  padding: 12px 28px;
+  border-radius: 24px;
+  font-size: 0.95rem;
+  margin: 6px;
+  cursor: pointer;
+  background: #d86c7a;
+  color: white;
+  transition: background 0.3s ease, transform 0.2s ease;
+}
+
+button:hover {
+  background: #c45c6a;
+  transform: scale(1.05);
+}
+
+.no {
+  background: transparent;
+  color: #a96a72;
+}
+
+.hint {
+  font-size: 0.75rem;
+  opacity: 0.6;
+  margin-top: 10px;
+}
+</style>
+</head>
+<body>
+
+<div class="card" id="card">
+  <img src="valentine.jpg" alt="You">
+  <h1 id="question">There’s something I’ve been wanting to ask you.</h1>
+  <div class="text" id="text"></div>
+
+  <div class="buttons">
+    <button id="yesBtn">Yes</button>
+    <button class="no" onclick="pause()">Not yet</button>
+  </div>
+  <div class="hint">(Click "Yes" to hear my voice)</div>
+</div>
+
+<script>
+// Text and voice setup
+const texts = [
+  "There’s something I’ve been wanting to ask you.\nYou make ordinary days feel lighter.",
+  "I catch myself smiling over the smallest things with you.",
+  "And I keep wanting more moments just like that.",
+  "Will you be my Valentine?"
+];
+
+const voices = [
+  [new Audio("voice-1.mp3"), new Audio("voice-2.mp3")],
+  new Audio("voice-3.mp3"),
+  new Audio("voice-4.mp3"),
+  new Audio("voice-5.mp3")
+];
+
+let step = 0;
+const textEl = document.getElementById("text");
+const qEl = document.getElementById("question");
+
+function advance() {
+  document.getElementById("card").classList.add("glow");
+
+  switch(step){
+    case 0:
+      textEl.innerText = texts[0];
+      textEl.classList.add("show");
+      voices[0][0].play().catch(()=>{});
+      voices[0][0].onended = () => { voices[0][1].play().catch(()=>{}); };
+      break;
+    case 1:
+      textEl.innerText = texts[1];
+      textEl.classList.add("show");
+      voices[1].play().catch(()=>{});
+      break;
+    case 2:
+      textEl.innerText = texts[2];
+      textEl.classList.add("show");
+      voices[2].play().catch(()=>{});
+      break;
+    case 3:
+      textEl.innerText = texts[3];
+      textEl.classList.add("show");
+
+      // Play the final voice and trigger fireworks after it ends
+      voices[3].play().catch(()=>{});
+      voices[3].onended = () => {
+        launchFireworks(); // Fireworks start here
+      };
+      break;
+  }
+
+  step++;
+}
+
+function pause(){
+  textEl.innerText = "That’s okay. Take your time.";
+  textEl.classList.add("show");
+}
+
+// Optional: tilt effect for card
+const card = document.getElementById("card");
+document.addEventListener("mousemove", e=>{
+  const x = (window.innerWidth/2 - e.clientX)/25;
+  const y = (window.innerHeight/2 - e.clientY)/25;
+  card.style.transform = `rotateY(${x}deg) rotateX(${y}deg)`;
+});
+document.addEventListener("mouseleave", ()=>{ card.style.transform = "rotateY(0) rotateX(0)"; });
+
+document.getElementById("yesBtn").addEventListener("click", advance);
+
+
+// -------------------- Fireworks --------------------
+function launchFireworks() {
+  const canvas = document.createElement("canvas");
+  document.body.appendChild(canvas);
+  canvas.style.position = "fixed";
+  canvas.style.top = "0";
+  canvas.style.left = "0";
+  canvas.style.width = "100%";
+  canvas.style.height = "100%";
+  canvas.style.pointerEvents = "none";
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const ctx = canvas.getContext("2d");
+
+  const fireworks = [];
+  const particles = [];
+
+  function random(min, max) {
+    return Math.random() * (max - min) + min;
+  }
+
+  class Firework {
+    constructor() {
+      this.x = random(100, canvas.width - 100);
+      this.y = canvas.height;
+      this.targetY = random(100, canvas.height / 2);
+      this.color = `hsl(${Math.floor(random(0, 360))}, 100%, 50%)`;
+      this.speed = random(3, 6);
+      this.exploded = false;
+    }
+
+    update() {
+      if (!this.exploded) {
+        this.y -= this.speed;
+        if (this.y <= this.targetY) this.explode();
+      }
+    }
+
+    explode() {
+      this.exploded = true;
+      const count = Math.floor(random(20, 50));
+      for (let i = 0; i < count; i++) {
+        particles.push(new Particle(this.x, this.y, this.color));
+      }
+    }
+
+    draw() {
+      if (!this.exploded) {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 3, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+      }
+    }
+  }
+
+  class Particle {
+    constructor(x, y, color) {
+      this.x = x;
+      this.y = y;
+      this.color = color;
+      this.speedX = random(-5, 5);
+      this.speedY = random(-5, 5);
+      this.alpha = 1;
+      this.friction = 0.95;
+    }
+
+    update() {
+      this.x += this.speedX;
+      this.y += this.speedY;
+      this.speedX *= this.friction;
+      this.speedY *= this.friction;
+      this.alpha -= 0.02;
+    }
+
+    draw() {
+      ctx.globalAlpha = this.alpha;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, 2, 0, Math.PI * 2);
+      ctx.fillStyle = this.color;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function animate() {
+    ctx.fillStyle = "rgba(0,0,0,0.1)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (fireworks.length < 5) fireworks.push(new Firework());
+
+    fireworks.forEach((f, i) => {
+      f.update();
+      f.draw();
+      if (f.exploded) fireworks.splice(i, 1);
+    });
+
+    particles.forEach((p, i) => {
+      p.update();
+      p.draw();
+      if (p.alpha <= 0) particles.splice(i, 1);
+    });
+
+    requestAnimationFrame(animate);
+  }
+
+  animate();
+
+  setTimeout(() => canvas.remove(), 8000);
+}
+</script>
+
+</body>
+</html>
